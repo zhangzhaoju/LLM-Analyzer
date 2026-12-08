@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="description" content="LLM 推理性能建模:给定模型、芯片与并行策略,即时得到 TTFT、TPOT、吞吐与显存占用。纯 Rust + WebAssembly,无后端。"/>
+  <meta name="color-scheme" content="dark"/>
+  <title>LLM Roofline Analyzer</title>
+  <!-- 内联 SVG favicon:避免一次 404,也不必新增二进制资源 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0d12'/%3E%3Cpath d='M5 24 L13 12 L19 19 L27 7' stroke='%234f8ef7' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"/>
+  <link data-trunk rel="css" href="assets/style.css"/>
+  <link data-trunk rel="copy-dir" href="assets/js"/>
+  <link data-trunk rel="copy-dir" href="assets/fonts"/>
+  <!-- 上游 GenZ-LLM-Analyzer 的 MIT 声明:analyzer crate 是它的移植(衍生作品),
+       MIT 要求随副本附带版权与许可声明 —— 源码树里有 LICENSE-GenZ,构建产物里也要有 -->
+  <link data-trunk rel="copy-file" href="../../LICENSE"/>
+  <link data-trunk rel="copy-file" href="../../LICENSE-GenZ"/>
+  <link data-trunk rel="rust" data-type="main"/>
+</head>
+<body>
+  <noscript>
+    <p style="margin: 2rem; font-family: system-ui, sans-serif">本工具在浏览器里本地完成全部计算,需要启用 JavaScript。</p>
+  </noscript>
+  <!-- 应用由 lib.rs 的 mount_to_body 直接挂到 <body>,这里不需要占位容器 -->
+  <script src="js/echarts.min.js"></script>
+  <script src="js/glue.js"></script>
+</body>
+</html>

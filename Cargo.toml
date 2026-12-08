@@ -1,3 +1,5 @@
+# 根 crate = 命令行 / Python 版分析器(upstream LLM-Analyzer,见 docs/llm-analyzer.md);
+# 浏览器版(本仓库的主体)在 workspace 成员 crates/analyzer + crates/web 里。
 [package]
 name = "llm-analyzer"
 version = "0.1.0"
@@ -19,10 +21,23 @@ csv = "1"
 prost = "0.14"
 tempfile = "3"
 
+[workspace]
+members = ["bindings", "crates/genz-core", "crates/analyzer", "crates/web"]
+default-members = [".", "crates/genz-core", "bindings"]
+resolver = "3"
+
+# 浏览器版两个 crate 共享的包元数据(edition 2021;llm-analyzer 与 genz-core 各自声明 2024)
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+# 命令行 / Python 版:保留 overflow-checks(upstream 的口径)
 [profile.release]
 overflow-checks = true
 
-[workspace]
-members = ["bindings", "crates/genz-core"]
-default-members = [".", "crates/genz-core", "bindings"]
-resolver = "3"
+# 浏览器版:体积优先(与合并前的 release 配置相同),Trunk.toml 里 build.cargo_profile 指到这里
+[profile.web-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+overflow-checks = false

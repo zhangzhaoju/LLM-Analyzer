@@ -1,0 +1,18 @@
+# Trunk 配置(https://trunkrs.dev/configuration)。真正要留意的只有 public_url。
+#
+# 产物里的资源路径(wasm / js / css / 字体)全部相对于它。这里显式写出默认值 "/":
+# 部署在域名根下。托管在**子路径**时(例如 Pages 的 https://<user>.github.io/Analyzer/),
+# 用命令行覆盖,不要改这个文件:
+#
+#   trunk build --release --public-url /Analyzer/
+#
+# 忘了加这个参数,页面会去根路径找 wasm 与脚本,整页空白。
+#
+# 注意 [build] 的 target 指的是入口 HTML,不是 rust 目标三元组;后者默认就是
+# wasm32-unknown-unknown,需要时用 --target 覆盖。
+[build]
+public_url = "/"
+# 用根 Cargo.toml 里的 [profile.web-release](opt-level = "z" + lto,体积优先)而不是默认的 release
+# —— 合并 upstream 后根 profile.release 带着 overflow-checks、且不再做体积优化,直接用会把 wasm 从 518 KB 撑到 696 KB。
+# 加这个键等价于命令行 `trunk build --release --cargo-profile web-release`,这样 README / CI 里的命令不用改。
+cargo_profile = "web-release"

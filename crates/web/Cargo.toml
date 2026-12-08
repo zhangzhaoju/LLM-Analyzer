@@ -1,0 +1,16 @@
+[package]
+name = "web"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+leptos = { version = "0.8", features = ["csr"] }
+wasm-bindgen = "0.2"
+serde = "1"
+serde_json = "1"
+# Task 12:roofline option → JsValue(EChart 组件需要;Task 11 清理时删过,此处加回)
+serde-wasm-bindgen = "0.6"
+analyzer = { path = "../analyzer" }

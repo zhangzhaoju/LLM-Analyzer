@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Install stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace
+
+      # 命令行版(upstream LLM-Analyzer,根 crate)冒烟:GPT-2 prefill 128 token 在默认 A100 40GB 上
+      # 应返回 0.231904209 ms(upstream README / VALIDATION.md 的金标准)
+      - name: genz CLI smoke
+        run: |
+          cargo build --release -p llm-analyzer
+          ./target/release/genz --json '{"model":"gpt-2","stage":"prefill","input_tokens":128}' \
+            | python3 -c 'import json,sys; v=json.load(sys.stdin)["Latency"]; print("Latency", v); assert abs(v-0.231904209) < 1e-6, v'
+
+      - name: Check copyright notices in Rust packages
+        run: |
+          cargo package --locked --no-verify --target-dir "$RUNNER_TEMP/pkgcheck" -p genz-core -p llm-analyzer
+          grep -Fx 'Copyright (c) 2024 Multifidelity Roofline Analysis' LICENSE
+          grep -Fx 'Copyright (c) 2026 luan' LICENSE
+          for archive in "$RUNNER_TEMP"/pkgcheck/package/*.crate; do
+            package=$(basename "$archive" .crate)
+            tar -xOzf "$archive" "$package/LICENSE" | cmp - LICENSE
+          done
+
+      - name: Install wasm32 target
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Build wasm
+        run: cargo build -p web --target wasm32-unknown-unknown
+
+      - name: Install trunk
+        run: cargo install trunk --locked
+
+      # 用 release 构建:这才是真正发布的产物(release 约 400 KB,
+      # debug 约 8 MB —— 两者走的是不同的优化/裁剪路径,只测 debug 会漏掉
+      # wasm-opt 阶段的问题)
+      - name: Trunk build (release)
+        run: trunk build --release
+        working-directory: crates/web
+
+      - name: Check bundle size
+        run: |
+          wasm=$(ls crates/web/dist/*.wasm)
+          size=$(stat -c%s "$wasm")
+          echo "wasm: $size bytes"
+          # release 产物应在 1 MB 以内;超过说明 release 配置或依赖出问题了
+          test "$size" -lt 1048576 || (echo "wasm 体积异常: $size" && exit 1)
